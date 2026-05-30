@@ -1,0 +1,6 @@
+{
+  "name": "Bass Guitar Lessons",
+  "description": "An interactive bass guitar learning website created by Kahriy Mason, taking you from a beginner to school talent show stage-ready with scales, songs, and finger placement instruction.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
