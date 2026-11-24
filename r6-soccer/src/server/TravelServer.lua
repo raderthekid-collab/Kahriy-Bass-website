@@ -86,8 +86,9 @@ TravelRequest.OnServerEvent:Connect(function(player, destId)
 		TravelResult:FireClient(player, false, "unknown")
 		return
 	end
+	local character = player.Character :: Model
 	local offset = Vector3.new(math.random(-3, 3), 4, math.random(-3, 3))
-	(player.Character :: Model):PivotTo(spawnPoint.CFrame + offset)
+	character:PivotTo(spawnPoint.CFrame + offset)
 	TravelResult:FireClient(player, true, result.label)
 end)
 
