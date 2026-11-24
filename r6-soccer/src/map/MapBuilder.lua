@@ -799,6 +799,30 @@ local function floodlight(parent, x, z, height, aimYaw)
 	return m
 end
 
+-- Fence segments {cx, cz, sx, sz} around a 2v2 street court, with a 10-stud entrance
+-- on the side facing the middle of the map (where Court Street arrives).
+local COURT_GATE = 10
+function MapBuilder.courtFence(zone)
+	local cx, cz, sx, sz = zone.center.x, zone.center.z, zone.size.x, zone.size.z
+	local t = 0.3
+	local segs = {
+		{ cx = cx, cz = cz - sz / 2 + 1, sx = sx - 2, sz = t },
+		{ cx = cx, cz = cz + sz / 2 - 1, sx = sx - 2, sz = t },
+	}
+	local gateSide = (cx < 0) and 1 or -1
+	for _, side in ipairs({ -1, 1 }) do
+		local x = cx + side * (sx / 2 - 1)
+		if side == gateSide then
+			local len = (sz - 2 - COURT_GATE) / 2
+			table.insert(segs, { cx = x, cz = cz - COURT_GATE / 2 - len / 2, sx = t, sz = len })
+			table.insert(segs, { cx = x, cz = cz + COURT_GATE / 2 + len / 2, sx = t, sz = len })
+		else
+			table.insert(segs, { cx = x, cz = cz, sx = t, sz = sz - 2 })
+		end
+	end
+	return segs
+end
+
 local function buildField(fields, zone, assets, rng)
 	local f = model(fields, zone.id)
 	local cx, cz, sx, sz = zone.center.x, zone.center.z, zone.size.x, zone.size.z
@@ -845,16 +869,15 @@ local function buildField(fields, zone, assets, rng)
 			surfaceText(b, Enum.NormalId.Front, { { "PLAY YOUR WAY", COL.purpleNeon, Enum.Font.GothamBlack } }, COL.dark, 0)
 		end
 	else
-		-- chain-link fence around a street court
+		-- chain-link fence around a street court (entrance faces Court Street)
 		local fenceH = 8
-		for _, e in ipairs({ { 0, -sz / 2 + 1, sx, 0.3 }, { 0, sz / 2 - 1, sx, 0.3 }, { -sx / 2 + 1, 0, 0.3, sz }, { sx / 2 - 1, 0, 0.3, sz } }) do
-			local gate = (e[3] > 1) and (e[2] < 0)
-			part(f, "Fence", e[3], fenceH, e[4], CFrame.new(cx + e[1], fenceH / 2, cz + e[2]), rgb(150, 155, 160), Enum.Material.DiamondPlate, { Transparency = 0.65 })
-			part(f, "FenceRail", math.max(e[3], 0.5), 0.4, math.max(e[4], 0.5), CFrame.new(cx + e[1], fenceH, cz + e[2]), COL.steel, Enum.Material.Metal)
-			if gate then
-				-- doorway cut-out marker on the hub side
-				part(f, "Gate", 8, fenceH, 0.4, CFrame.new(cx, fenceH / 2, cz + e[2]), COL.dark, Enum.Material.Metal, { Transparency = 1, CanCollide = false })
-			end
+		for _, seg in ipairs(MapBuilder.courtFence(zone)) do
+			part(f, "Fence", seg.sx, fenceH, seg.sz, CFrame.new(seg.cx, fenceH / 2, seg.cz), rgb(150, 155, 160), Enum.Material.DiamondPlate, { Transparency = 0.65 })
+			part(f, "FenceRail", math.max(seg.sx, 0.5), 0.4, math.max(seg.sz, 0.5), CFrame.new(seg.cx, fenceH, seg.cz), COL.steel, Enum.Material.Metal)
+		end
+		local gateX = cx + ((cx < 0) and 1 or -1) * (sx / 2 - 1)
+		for _, gz in ipairs({ -COURT_GATE / 2, COURT_GATE / 2 }) do
+			part(f, "GatePost", 0.8, fenceH + 2, 0.8, CFrame.new(gateX, (fenceH + 2) / 2, cz + gz), COL.yellow, Enum.Material.Metal)
 		end
 		for _, side in ipairs({ -1, 1 }) do
 			local cf = CFrame.new(cx + side * fw * 0.25, 1.5, cz + fl / 2 + 1.5)
@@ -862,8 +885,8 @@ local function buildField(fields, zone, assets, rng)
 			part(f, "BenchLegs", 9, 1.2, 1.4, cf * CFrame.new(0, -0.8, 0), COL.dark, Enum.Material.Metal)
 		end
 		graffitiWall(f, CFrame.new(cx, 5, cz + sz / 2 + 4), sx * 0.7, 10, rng)
-		lamp(assets, f, cx - sx / 2 - 3, cz, PI / 2)
-		lamp(assets, f, cx + sx / 2 + 3, cz, -PI / 2)
+		lamp(assets, f, cx - sx / 2 - 3, cz + sz / 2 - 4, PI / 2)
+		lamp(assets, f, cx + sx / 2 + 3, cz + sz / 2 - 4, -PI / 2)
 	end
 	-- spawn point on the hub-facing sideline
 	part(f, "SpawnPoint", 6, 0.2, 6, CFrame.new(cx, 0.5, cz - sz / 2 + 3), COL.white, nil, { Transparency = 1, CanCollide = false })

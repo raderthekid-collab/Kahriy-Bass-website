@@ -125,3 +125,32 @@ describe("MapBuilder city vs sidewalks", function()
 		end
 	end)
 end)
+
+describe("2v2 court fence", function()
+	local function segBlocksPoint(r, x, z)
+		return math.abs(x - r.cx) <= r.sx / 2 and math.abs(z - r.cz) <= r.sz / 2
+	end
+	it("leaves an entrance where the street meets the court", function()
+		for _, id in ipairs({ "field2v2_a", "field2v2_b" }) do
+			local zone = Layout.getZone(id)
+			local fence = Builder.courtFence(zone)
+			expect(#fence >= 5).toBeTruthy()
+			-- walk in a straight line from the street end to the court center
+			local dir = (zone.center.x < 0) and 1 or -1
+			local edgeX = zone.center.x + dir * zone.size.x / 2
+			for step = 0, 40 do
+				local x = edgeX + dir * 4 - dir * step * (zone.size.x / 2 + 4) / 40
+				for _, seg in ipairs(fence) do
+					if segBlocksPoint(seg, x, zone.center.z) then error(id .. " entrance blocked at x=" .. x) end
+				end
+			end
+		end
+	end)
+	it("is closed everywhere else (gap no wider than 12 studs)", function()
+		local zone = Layout.getZone("field2v2_a")
+		local total = 0
+		for _, seg in ipairs(Builder.courtFence(zone)) do total = total + math.max(seg.sx, seg.sz) end
+		local perimeter = 2 * (zone.size.x - 2) + 2 * (zone.size.z - 2)
+		expect(perimeter - total <= 12).toBeTruthy()
+	end)
+end)
